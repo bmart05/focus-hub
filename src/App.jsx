@@ -7,9 +7,18 @@ import forestVideo from "./assets/backgrounds/forest.mp4"
 import { useEffect,useState,useRef } from "react";
 
 const TimerStates = {
-    focus: "Focus",
-    shortBreak: "Short Break",
-    longBreak: "Long Break"
+    focus: {
+      name: "Focus",
+      time: 1500
+    },
+    shortBreak: {
+      name: "Short Break",
+      time: 300
+    },
+    longBreak: {
+      name: "Long Break",
+      time: 900
+    }
 }
 
 const ThemeStates = {
@@ -26,13 +35,9 @@ const ThemeStates = {
 }
 
 function App() {
-    const focusTime = 1500; //25 minutes
-    const shortBreakTime = 300; //5 minutes
-    const longBreakTime = 900; //15 minutes;
-
-    const [seconds, setSeconds] = useState(focusTime);
-    const [isActive, setIsActive] = useState(false);
-    const [timerState, setTimerState] = useState(TimerStates.focus);
+  const [timerState, setTimerState] = useState(TimerStates.focus);
+  const [isActive, setIsActive] = useState(false);
+  const [seconds, setSeconds] = useState(timerState.time);
 
     const [theme, setTheme] = useState(ThemeStates.rain);
 
@@ -40,14 +45,6 @@ function App() {
 
     const toggleTimer = () => {
         setIsActive(!isActive)
-    }
-
-    const getTotalTime = () => {
-        switch(timerState) {
-            case TimerStates.shortBreak: return shortBreakTime;
-            case TimerStates.longBreak: return longBreakTime;
-            default: return focusTime;
-        }
     }
 
     const fadeInAudio = () => {
@@ -77,7 +74,9 @@ function App() {
     } 
 
     const handleThemeChange = (e) => {
-      setTheme(e.target.value)
+      const selectedName = e.target.value;
+
+      setTheme(Object.values(ThemeStates).find(s => s.name == selectedName));
 
       if(audioRef.current) {
         audioRef.current.src = theme.audio;
@@ -87,6 +86,13 @@ function App() {
           audioRef.current.play();
         }
       }
+    }
+
+    const handleTimerStateChange = (e) => {
+      const selectedName = e.target.value;
+
+      setIsActive(false); //the timer must be reset
+      setTimerState(Object.values(TimerStates).find(s => s.name == selectedName))
     }
 
 
@@ -124,7 +130,7 @@ function App() {
 
     useEffect(()=>{
       if(!isActive) {
-          setSeconds(getTotalTime());
+          setSeconds(timerState.time);
       }
     }, [timerState, isActive]);
 
@@ -151,10 +157,18 @@ function App() {
           Pomodoro Timer
         </h1>
         <div className="bg-white/20 backdrop-blur-sm drop-shadow-xl p-5 rounded-xl flex flex-col items-center justify-center"> {/* Timer component */}
-            <h2 className="bg-white/30 p-2 w-full rounded-xl drop-shadow-2xl text-center text-white text-lg font-bold ">
-                {timerState}
-            </h2>
-            <CircularTimer timeLeft={seconds} percent={(seconds/getTotalTime())*100}/>
+            <select 
+              className="bg-white/30 p-2 w-full rounded-xl drop-shadow-2xl text-center text-white text-lg font-bold "
+              name="timerState" 
+              id="timerState"
+              value={timerState.name}
+              onChange={handleTimerStateChange}
+            >
+              <option value={TimerStates.focus.name}>{TimerStates.focus.name}</option>
+              <option value={TimerStates.shortBreak.name}>{TimerStates.shortBreak.name}</option>
+              <option value={TimerStates.longBreak.name}>{TimerStates.longBreak.name}</option>
+            </select>
+            <CircularTimer timeLeft={seconds} percent={(seconds/timerState.time)*100}/>
             <button 
                 className="bg-white/30 backdrop-blur-xl rounded-xl drop-shadow-xl p-2 pl-10 pr-10 font-bold text-white" 
                 onClick={toggleTimer}
@@ -164,9 +178,9 @@ function App() {
         </div>
         <select 
         className="absolute bottom-0 bg-white/30 backdrop-blur-xl drop-shadow-xl rounded-xl p-2 m-10 w-44 text-white text-center "
-        name="theme" id="theme" onChange={handleThemeChange}>
-          <option value={ThemeStates.rain}>Rain</option>
-          <option value={ThemeStates.forest}>Forest</option>
+        name="theme" id="theme" onChange={handleThemeChange} value={theme.name}>
+          <option value={ThemeStates.rain.name}>{ThemeStates.rain.name}</option>
+          <option value={ThemeStates.forest.name}>{ThemeStates.forest.name}</option>
         </select>
       </main>
     );
