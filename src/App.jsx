@@ -49,6 +49,7 @@ function App() {
 
     const fadeInAudio = () => {
         audioRef.current.volume = 0;
+        audioRef.current.loop = true;
         audioRef.current.play();
         const interval = setInterval(() => {
             if(audioRef.current.volume < 0.95) {
@@ -68,6 +69,7 @@ function App() {
             else {
                 audioRef.current.volume = 0;
                 audioRef.current.pause();
+                audioRef.current.loop = false;
                 clearInterval(interval);
             }
         },50)
@@ -76,10 +78,11 @@ function App() {
     const handleThemeChange = (e) => {
       const selectedName = e.target.value;
 
-      setTheme(Object.values(ThemeStates).find(s => s.name == selectedName));
+      const newTheme = Object.values(ThemeStates).find(s => s.name === selectedName);
+      setTheme(newTheme);
 
       if(audioRef.current) {
-        audioRef.current.src = theme.audio;
+        audioRef.current.src = newTheme.audio;
         audioRef.current.load();
 
         if(isActive) {
@@ -134,11 +137,15 @@ function App() {
       }
     }, [timerState, isActive]);
 
+    useEffect(()=>{
+      console.log(theme);
+    },[theme,setTheme])
+
     return (
-      <main className='min-h-screen bg-black/50 backdrop-blur-3xl flex flex-col items-center justify-center'>
+      <main className='min-h-screen flex flex-col items-center justify-center'>
         <div className="fixed inset-0 -z-10 overflow-hidden"> {/* Video background */}
             <video
-              key={theme}
+              key={theme.name}
               autoPlay
               loop
               muted
@@ -148,7 +155,7 @@ function App() {
               <source src={theme.backdrop} type="video/mp4" />
             </video>
 
-            <div className="absolute inset-0 bg-slate-900/40"></div>
+            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         </div>
 
         <h1
