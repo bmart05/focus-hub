@@ -4,6 +4,8 @@ import rainAudio from "./assets/audio/rain.mp3";
 import rainVideo from "./assets/backgrounds/rain.mp4"
 import forestAudio from "./assets/audio/forest.mp3"
 import forestVideo from "./assets/backgrounds/forest.mp4"
+import oceanAudio from "./assets/audio/ocean.mp3"
+import oceanVideo from "./assets/backgrounds/ocean.mp4"
 import { useEffect,useState,useRef } from "react";
 
 const TimerStates = {
@@ -31,6 +33,11 @@ const ThemeStates = {
       name: "Forest",
       audio: forestAudio,
       backdrop: forestVideo
+    },
+    ocean: {
+      name: "Ocean",
+      audio: oceanAudio,
+      backdrop: oceanVideo
     }
 }
 
@@ -59,7 +66,7 @@ function App() {
                 audioRef.current.volume = 1;
                 clearInterval(interval);
             }
-        },50)
+        },100)
     } 
     const fadeOutAudio = () => {
         const interval = setInterval(() => {
@@ -72,7 +79,7 @@ function App() {
                 audioRef.current.loop = false;
                 clearInterval(interval);
             }
-        },50)
+        },100)
     } 
 
     const handleThemeChange = (e) => {
@@ -188,6 +195,7 @@ function App() {
         name="theme" id="theme" onChange={handleThemeChange} value={theme.name}>
           <option value={ThemeStates.rain.name}>{ThemeStates.rain.name}</option>
           <option value={ThemeStates.forest.name}>{ThemeStates.forest.name}</option>
+          <option value={ThemeStates.ocean.name}>{ThemeStates.ocean.name}</option>
         </select>
       </main>
     );
