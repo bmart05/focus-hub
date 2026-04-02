@@ -1,12 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import CircularTimer from "./components/CircularTimer";
-import rainAudio from "./assets/audio/rain.mp3";
-import rainVideo from "./assets/backgrounds/rain.mp4"
-import forestAudio from "./assets/audio/forest.mp3"
-import forestVideo from "./assets/backgrounds/forest.mp4"
-import oceanAudio from "./assets/audio/ocean.mp3"
-import oceanVideo from "./assets/backgrounds/ocean.mp4"
 import { useEffect,useState,useRef } from "react";
+import { useNotification } from "./hooks/useNotification";
 
 const TimerStates = {
     focus: {
@@ -26,31 +21,34 @@ const TimerStates = {
 const ThemeStates = {
     rain: {
       name: "Rain",
-      audio: rainAudio,
-      backdrop: rainVideo
+      audio: "/audio/rain.mp3",
+      backdrop: "/backgrounds/rain.mp4"
     },
     forest: {
       name: "Forest",
-      audio: forestAudio,
-      backdrop: forestVideo
+      audio: "/audio/forest.mp3",
+      backdrop: "/backgrounds/forest.mp4"
     },
     ocean: {
       name: "Ocean",
-      audio: oceanAudio,
-      backdrop: oceanVideo
+      audio: "/audio/ocean.mp3",
+      backdrop: "/backgrounds/ocean.mp4"
     }
 }
 
 function App() {
-  const [timerState, setTimerState] = useState(TimerStates.focus);
-  const [isActive, setIsActive] = useState(false);
-  const [seconds, setSeconds] = useState(timerState.time);
+    const [timerState, setTimerState] = useState(TimerStates.focus);
+    const [isActive, setIsActive] = useState(false);
+    const [seconds, setSeconds] = useState(timerState.time);
 
     const [theme, setTheme] = useState(ThemeStates.rain);
 
     let audioRef = useRef(new Audio(theme.audio));
 
+    const { _, requestPermission, triggerNotification } = useNotification();
+
     const toggleTimer = () => {
+        requestPermission();
         setIsActive(!isActive)
     }
 
@@ -106,7 +104,7 @@ function App() {
     }
 
 
-    useEffect(()=>{
+    useEffect(()=>{ // timer function
         let intervalId = null;
 
         if(isActive) {
@@ -117,12 +115,19 @@ function App() {
                         fadeOutAudio();
                         
                         if(timerState == TimerStates.focus) {
-                            setTimerState(TimerStates.shortBreak)
+                            setTimerState(TimerStates.shortBreak);
+                            triggerNotification("Focus complete", {
+                              body: "Focus completed, time to take a break!"
+                            });
                         }
                         else {
                             setTimerState(TimerStates.focus)
+                            triggerNotification("Break complete", {
+                              body: "Break completed, time to focus!"
+                            });
                         }
 
+                        clearInterval(intervalId)
                         return 0; // this stops the timer from going below 0
                     }
                     return prev - 1;
@@ -144,22 +149,20 @@ function App() {
       }
     }, [timerState, isActive]);
 
-    useEffect(()=>{
-      console.log(theme);
-    },[theme,setTheme])
 
     return (
       <main className='min-h-screen flex flex-col items-center justify-center'>
         <div className="fixed inset-0 -z-10 overflow-hidden"> {/* Video background */}
             <video
-              key={theme.name}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover" 
+                key={theme.name}
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="none"
+                className="w-full h-full object-cover" 
             >
-              <source src={theme.backdrop} type="video/mp4" />
+                <source src={theme.backdrop} type="video/mp4" />
             </video>
 
             <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
