@@ -3,7 +3,6 @@
 const CircularTimer = ({percent, timeLeft}) => {
     const radius = 45;
     const circumference = 2*radius*Math.PI;
-    const strokeSize = 5;
 
     const minutes = Math.floor(timeLeft / 60);
     const seconds = timeLeft - minutes*60
@@ -18,14 +17,14 @@ const CircularTimer = ({percent, timeLeft}) => {
                     cx="50%"
                     cy="50%"
                     r={`${radius}%`}
-                    className={`fill-none stroke-white/10 stroke-[${strokeSize}]`}
+                    className={`fill-none stroke-white/10 stroke-[3]`}
                 />
                 
                 <circle 
                     cx="50%"
                     cy="50%"
                     r={`${radius}%`}
-                    className={`fill-none stroke-white stroke-[${strokeSize}]`}
+                    className={`fill-none stroke-white stroke-[3]`}
                     style={{
                         strokeDasharray: `${circumference}`,
                         strokeDashoffset: strokeDashOffset,

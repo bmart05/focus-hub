@@ -2,6 +2,8 @@
 import CircularTimer from "./components/CircularTimer";
 import { useEffect,useState,useRef } from "react";
 import { useNotification } from "./hooks/useNotification";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faVolume, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
 
 const TimerStates = {
     focus: {
@@ -44,6 +46,8 @@ function App() {
     const [theme, setTheme] = useState(ThemeStates.rain);
 
     let audioRef = useRef(new Audio(theme.audio));
+    const [currentInterval, setCurrentInterval] = useState(null);
+    const [isMuted, setIsMuted] = useState(false);
 
     const { _, requestPermission, triggerNotification } = useNotification();
 
@@ -53,7 +57,10 @@ function App() {
     }
 
     const fadeInAudio = () => {
-        audioRef.current.volume = 0;
+        if(currentInterval) {
+          clearInterval(currentInterval);
+        }
+
         audioRef.current.loop = true;
         audioRef.current.play();
         const interval = setInterval(() => {
@@ -63,10 +70,17 @@ function App() {
             else {
                 audioRef.current.volume = 1;
                 clearInterval(interval);
+                setCurrentInterval(null);
             }
-        },100)
+        },100);
+        setCurrentInterval(interval);
     } 
     const fadeOutAudio = () => {
+        if(currentInterval) {
+          clearInterval(currentInterval);
+        }
+
+
         const interval = setInterval(() => {
             if(audioRef.current.volume > 0.05) {
                 audioRef.current.volume -= 0.05
@@ -76,9 +90,22 @@ function App() {
                 audioRef.current.pause();
                 audioRef.current.loop = false;
                 clearInterval(interval);
+                setCurrentInterval(null);
             }
-        },100)
+        },100);
+        setCurrentInterval(interval);
     } 
+    const toggleMute = () => {
+      if(isMuted && isActive) { //only fade in if muted and timer is active
+        fadeInAudio();
+      }
+      else if (isActive) { //only fade out if music is already playing
+        fadeOutAudio();
+      }
+  
+      
+      setIsMuted(!isMuted); //if isMuted is true, the timer will not attempt to play music
+    }
 
     const handleThemeChange = (e) => {
       const selectedName = e.target.value;
@@ -108,7 +135,7 @@ function App() {
         let intervalId = null;
 
         if(isActive) {
-            intervalId = setInterval(() => {
+            intervalId = setCurrentInterval(() => {
                 setSeconds(prev => {
                     if(prev <= 0) {
                         setIsActive(false);
@@ -134,7 +161,7 @@ function App() {
                 })
             }, 1000);
             
-            if(timerState == TimerStates.focus) {
+            if(timerState == TimerStates.focus && !isMuted) {
                 fadeInAudio();
             }
         } else {
@@ -146,6 +173,7 @@ function App() {
     useEffect(()=>{
       if(!isActive) {
           setSeconds(timerState.time);
+          fadeOutAudio();
       }
     }, [timerState, isActive]);
 
@@ -168,12 +196,11 @@ function App() {
             <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         </div>
 
-        <h1
-          className="text-4xl absolute top-0 m-10 font-extrabold text-white/80 drop-shadow-xl"
-        >
-          Pomodoro Timer
-        </h1>
-        <div className="bg-white/20 backdrop-blur-sm drop-shadow-xl p-5 rounded-xl flex flex-col items-center justify-center"> {/* Timer component */}
+        <div className="absolute top-0 z-50 w-screen p-2 flex items-center justify-center"> {/* Navbar */}
+          <h1 className="text-2xl font-bold text-white/70 ">Pomodoro Timer</h1>
+        </div>
+
+        <div className="bg-white/20 backdrop-blur-lg drop-shadow-xl p-5 rounded-xl flex flex-col items-center justify-center"> {/* Timer component */}
             <select 
               className="bg-white/30 p-2 w-full rounded-xl drop-shadow-2xl text-center text-white text-lg font-bold "
               name="timerState" 
@@ -193,13 +220,19 @@ function App() {
                 {(isActive) ? "Pause Focus" : "Start Focus"}
             </button>
         </div>
-        <select 
-        className="absolute bottom-0 bg-white/30 backdrop-blur-xl drop-shadow-xl rounded-xl p-2 m-10 w-44 text-white text-center "
-        name="theme" id="theme" onChange={handleThemeChange} value={theme.name}>
-          <option value={ThemeStates.rain.name}>{ThemeStates.rain.name}</option>
-          <option value={ThemeStates.forest.name}>{ThemeStates.forest.name}</option>
-          <option value={ThemeStates.ocean.name}>{ThemeStates.ocean.name}</option>
-        </select>
+
+        <div className="absolute bottom-0 w-full flex items-center justify-center">
+          <select /* Theme picker */
+          className="bg-white/30 backdrop-blur-xl drop-shadow-xl rounded-xl p-2 m-10 w-44 text-white text-center "
+          name="theme" id="theme" onChange={handleThemeChange} value={theme.name}>
+            <option value={ThemeStates.rain.name}>{ThemeStates.rain.name}</option>
+            <option value={ThemeStates.forest.name}>{ThemeStates.forest.name}</option>
+            <option value={ThemeStates.ocean.name}>{ThemeStates.ocean.name}</option>
+          </select>
+          <button onClick={toggleMute}>
+            {isMuted ? <FontAwesomeIcon icon={faVolumeXmark} className="text-white text-xl"/> : <FontAwesomeIcon icon={faVolume} className="text-white text-xl"/>}
+          </button>
+        </div>
       </main>
     );
 }
