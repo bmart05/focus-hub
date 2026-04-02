@@ -45,8 +45,10 @@ function App() {
 
     const [theme, setTheme] = useState(ThemeStates.rain);
 
-    let audioRef = useRef(new Audio(theme.audio));
-    const [currentInterval, setCurrentInterval] = useState(null);
+    let audioCurrent = useRef(new Audio(theme.audio));
+    let audioNext = useRef(new Audio()); // used to fade between audio tracks when changing theme
+    const [fadeInterval, setFadeInterval] = useState(null);
+    const [transitionInterval, setTransitionInterval] = useState(null);
     const [isMuted, setIsMuted] = useState(false);
 
     const { _, requestPermission, triggerNotification } = useNotification();
@@ -57,43 +59,43 @@ function App() {
     }
 
     const fadeInAudio = () => {
-        if(currentInterval) {
-          clearInterval(currentInterval);
+        if(fadeInterval) {
+          clearInterval(fadeInterval);
         }
 
-        audioRef.current.loop = true;
-        audioRef.current.play();
+        audioCurrent.current.loop = true;
+        audioCurrent.current.play();
         const interval = setInterval(() => {
-            if(audioRef.current.volume < 0.95) {
-                audioRef.current.volume += 0.05
+            if(audioCurrent.current.volume < 0.95) {
+                audioCurrent.current.volume += 0.05
             }
             else {
-                audioRef.current.volume = 1;
+                audioCurrent.current.volume = 1;
                 clearInterval(interval);
-                setCurrentInterval(null);
+                setFadeInterval(null);
             }
         },100);
-        setCurrentInterval(interval);
+        setFadeInterval(interval);
     } 
     const fadeOutAudio = () => {
-        if(currentInterval) {
-          clearInterval(currentInterval);
+        if(fadeInterval) {
+          clearInterval(fadeInterval);
         }
 
 
         const interval = setInterval(() => {
-            if(audioRef.current.volume > 0.05) {
-                audioRef.current.volume -= 0.05
+            if(audioCurrent.current.volume > 0.05) {
+                audioCurrent.current.volume -= 0.05
             }
             else {
-                audioRef.current.volume = 0;
-                audioRef.current.pause();
-                audioRef.current.loop = false;
+                audioCurrent.current.volume = 0;
+                audioCurrent.current.pause();
+                audioCurrent.current.loop = false;
                 clearInterval(interval);
-                setCurrentInterval(null);
+                setFadeInterval(null);
             }
         },100);
-        setCurrentInterval(interval);
+        setFadeInterval(interval);
     } 
     const toggleMute = () => {
       if(isMuted && isActive) { //only fade in if muted and timer is active
@@ -106,6 +108,43 @@ function App() {
       
       setIsMuted(!isMuted); //if isMuted is true, the timer will not attempt to play music
     }
+    const changeAudioTrack = (newTrack) => {
+      if(transitionInterval) {
+        clearInterval(transitionInterval); //don't allow multiple transitions at the same time
+      }
+      if(fadeInterval) { //track is currently being faded in
+        clearInterval(fadeInterval) //stop fade as this will interfere with transition
+      }
+
+      audioNext.current.src = newTrack;
+      audioNext.current.load();
+      audioNext.current.volume = 0; //should always start at 0
+      audioNext.current.loop = true;
+
+      audioNext.current.play();
+      
+      const interval = setInterval(()=>{
+        
+        if(audioCurrent.current.volume > 0.05) {
+          audioCurrent.current.volume -= 0.05;
+          audioNext.current.volume += 0.05;
+        }
+        else {
+          audioCurrent.current.pause();
+          audioCurrent.current.volume = 0;
+
+          audioNext.current.volume = 1;
+
+          const temp = audioCurrent.current;
+          audioCurrent.current = audioNext.current;
+          audioNext.current = temp;
+          audioNext.current.pause();
+
+          clearInterval(interval);
+        }
+      },100)
+      setTransitionInterval(interval)
+    } 
 
     const handleThemeChange = (e) => {
       const selectedName = e.target.value;
@@ -113,12 +152,12 @@ function App() {
       const newTheme = Object.values(ThemeStates).find(s => s.name === selectedName);
       setTheme(newTheme);
 
-      if(audioRef.current) {
-        audioRef.current.src = newTheme.audio;
-        audioRef.current.load();
-
-        if(isActive) {
-          audioRef.current.play();
+      if(audioCurrent.current) {
+        if(isActive && !isMuted) {
+          changeAudioTrack(newTheme.audio);
+        }
+        else {
+          audioCurrent.current.src = newTheme.audio;
         }
       }
     }
@@ -135,7 +174,7 @@ function App() {
         let intervalId = null;
 
         if(isActive) {
-            intervalId = setCurrentInterval(() => {
+            intervalId = setFadeInterval(() => {
                 setSeconds(prev => {
                     if(prev <= 0) {
                         setIsActive(false);
