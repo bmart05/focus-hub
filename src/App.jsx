@@ -98,6 +98,10 @@ function App() {
         setFadeInterval(interval);
     } 
     const toggleMute = () => {
+      setIsMuted(!isMuted); //if isMuted is true, the timer will not attempt to play music
+      
+      if(timerState !== TimerStates.focus) {return;}
+
       if(isMuted && isActive) { //only fade in if muted and timer is active
         fadeInAudio();
       }
@@ -106,7 +110,6 @@ function App() {
       }
   
       
-      setIsMuted(!isMuted); //if isMuted is true, the timer will not attempt to play music
     }
     const changeAudioTrack = (newTrack) => {
       if(transitionInterval) {
@@ -162,59 +165,54 @@ function App() {
       }
     }
 
-    const handleTimerStateChange = (e) => {
-      const selectedName = e.target.value;
+    const switchTimerState = (newState) => {
+        setIsActive(false);
+        setTimerState(newState);
+        setSeconds(newState.time);
+    }
 
-      setIsActive(false); //the timer must be reset
-      setTimerState(Object.values(TimerStates).find(s => s.name == selectedName))
+    const handleTimerStateChange = (e) => {
+        const selectedName = e.target.value;
+        switchTimerState(Object.values(TimerStates).find(s => s.name === selectedName));
     }
 
 
-    useEffect(()=>{ // timer function
-        let intervalId = null;
+        // 1. Tick: only counts down
+    useEffect(() => {
+        if (!isActive) return;
 
-        if(isActive) {
-            intervalId = setFadeInterval(() => {
-                setSeconds(prev => {
-                    if(prev <= 0) {
-                        setIsActive(false);
-                        fadeOutAudio();
-                        
-                        if(timerState == TimerStates.focus) {
-                            setTimerState(TimerStates.shortBreak);
-                            triggerNotification("Focus complete", {
-                              body: "Focus completed, time to take a break!"
-                            });
-                        }
-                        else {
-                            setTimerState(TimerStates.focus)
-                            triggerNotification("Break complete", {
-                              body: "Break completed, time to focus!"
-                            });
-                        }
+        const intervalId = setInterval(() => {
+            setSeconds(prev => Math.max(prev - 1, 0));
+        }, 1000);
 
-                        clearInterval(intervalId)
-                        return 0; // this stops the timer from going below 0
-                    }
-                    return prev - 1;
-                })
-            }, 1000);
-            
-            if(timerState == TimerStates.focus && !isMuted) {
-                fadeInAudio();
-            }
+        return () => clearInterval(intervalId);
+    }, [isActive]);
+
+    // 2. Finish: reacts when the countdown reaches 0
+    useEffect(() => {
+        if (!isActive || seconds > 0) return;
+
+        if (timerState === TimerStates.focus) {
+            triggerNotification("Focus complete", {
+                body: "Focus completed, time to take a break!"
+            });
+            switchTimerState(TimerStates.shortBreak);
+        } else {
+            triggerNotification("Break complete", {
+                body: "Break completed, time to focus!"
+            });
+            switchTimerState(TimerStates.focus);
+        }
+    }, [seconds, isActive, timerState, triggerNotification]);
+
+    // 3. Audio: fades with start/pause
+    useEffect(() => {
+        if (isActive && timerState === TimerStates.focus && !isMuted) {
+            fadeInAudio();
         } else {
             fadeOutAudio();
         }
-        return () => clearInterval(intervalId);
-    },[isActive]);
-
-    useEffect(()=>{
-      if(!isActive) {
-          setSeconds(timerState.time);
-          fadeOutAudio();
-      }
-    }, [timerState, isActive]);
+    }, [isActive]);
 
 
     return (
